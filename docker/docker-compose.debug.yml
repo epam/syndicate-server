@@ -1,0 +1,8 @@
+# Debug override — enables JDWP remote debugging on port 4000.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.debug.yml up
+services:
+  syndicate-opensource:
+    ports:
+      - 4000:4000
+    command: /bin/sh -c "java -Xms512M -Xmx512M -XX:NewRatio=8 -Dlog4j2.formatMsgNoLookups=true -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:4000 -jar /artifacts/syndicate-server-application.jar"
+

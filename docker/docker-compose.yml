@@ -1,0 +1,153 @@
+services:
+  syndicate-opensource:
+    build:
+      context: .
+      dockerfile: Dockerfile-maestro-opensource
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200m"
+    ports:
+      - 8080:8080
+    volumes:
+      - artifacts-data:/artifacts
+      - terraform-artifacts-data:/terraform-artifacts
+    restart: always
+    networks:
+      - m3-network
+    env_file: backend.env
+    depends_on:
+      vault:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/maestro/api/version 2>&1 | grep -q '200' || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    command: /bin/sh -c "java -Xms512M -Xmx512M -XX:NewRatio=8 -Dlog4j2.formatMsgNoLookups=true -jar /artifacts/syndicate-server-application.jar"
+  rabbitmq:
+    hostname: rabbitmq
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200m"
+    image: rabbitmq:3-management
+    ports:
+      - ${RABBITMQ_PORT}:5672
+      - ${RABBITMQ_UI_PORT}:15672
+    networks:
+      - m3-network
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
+      RABBITMQ_USE_LONGNAME: "true"
+      RABBIT_RESPONSE_QUEUE: ${RABBIT_RESPONSE_QUEUE}
+    healthcheck:
+      test:
+        ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/127.0.0.1/5672' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+  vault:
+    image: hashicorp/vault:1.15.2
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200m"
+    ports:
+      - ${VAULT_PORT}:8200
+    networks:
+      - m3-network
+    volumes:
+      - vault-data:/vault/file
+      - vault-logs:/vault/logs
+    restart: always
+    cap_add:
+      - IPC_LOCK
+    command:
+      - server
+    environment:
+      VAULT_ADDR: http://localhost:8200
+      VAULT_LOCAL_CONFIG: '{"ui":true,"default_lease_ttl":"5m","max_lease_ttl":"1h","storage":{"file":{"path":"/vault/file"}},"listener":{"tcp":{"address":"0.0.0.0:8200","tls_disable":1}}}'
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://127.0.0.1:8200/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200 || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+  minio:
+    image: minio/minio:RELEASE.2023-11-20T22-40-07Z
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200m"
+    ports:
+      - ${S3_PORT}:9000
+      - 9001:9001
+    networks:
+      - m3-network
+    volumes:
+      - minio-data:/data
+    restart: always
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESSKEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRETKEY}
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    command: server --console-address ":9001" /data
+  redis:
+    image: redis/redis-stack:7.4.0-v1
+    container_name: redis_container
+    environment:
+      - REDIS_ARGS=--requirepass password --user ${REDIS_USER} on >${REDIS_USER_PASSWORD} ~* allcommands --user default off nopass nocommands --save 300 1 60 10000 --appendonly yes --appendfsync everysec --auto-aof-rewrite-percentage 50 --auto-aof-rewrite-min-size 128mb
+    ports:
+      - "6380:6379"
+      - "8001:8001"
+    networks:
+      - m3-network
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/127.0.0.1/6379' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+volumes:
+  mongodb-data:
+  mongodb-config:
+  rabbitmq-data:
+  vault-data:
+  vault-logs:
+  redis-data:
+  minio-data:
+  artifacts-data:
+  terraform-artifacts-data:
+networks:
+  m3-network:

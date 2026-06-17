@@ -1,0 +1,60 @@
+/*
+ * Copyright 2026 EPAM Systems.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package team.syndicate.reporting.util;
+
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import team.syndicate.utils.StringUtils;
+
+/**
+ * @author Serhii Akhmetshin
+ * Created: 10/07/2025
+ */
+public class LatestReplyExtractor {
+    private static final Logger LOG = LoggerFactory.getLogger(LatestReplyExtractor.class);
+
+    public static String extract(String rawHtml) {
+        if (StringUtils.isBlank(rawHtml)) {
+            return null;
+        }
+        try {
+            Document doc = Jsoup.parse(rawHtml);
+
+            // Gmail
+            doc.select(".gmail_quote, blockquote.gmail_quote").forEach(Element::remove);
+
+            // Outlook
+            Element marker = doc.selectFirst("hr, div[id$=divRplyFwdMsg]");
+            if (marker != null) {
+                Elements tail = marker.nextElementSiblings();
+                tail.forEach(Element::remove);
+                marker.remove();
+            }
+
+            // Remove signatures
+            doc.select("#Signature, [id$=Signature], .gmail_signature").forEach(Element::remove);
+            return doc.body().html().trim();
+        } catch (Exception e) {
+            LOG.error("Failed to extract latest reply from HTML", e);
+            return null;
+        }
+    }
+}

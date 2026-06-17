@@ -1,0 +1,47 @@
+services:
+  modular-admin:
+    build:
+      context: .
+      dockerfile: Dockerfile-modular-admin
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200m"
+    ports:
+      - ${PYTHON_MODULAR_ADMIN_PORT}:8085
+    networks:
+      - m3-network
+    volumes:
+      - modular-admin-data:/var/log/.modular_api/root/
+      - m3admin-logs:/var/log/m3admin
+    env_file: backend.env
+    depends_on:
+      syndicate-edu:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8085/health_check 2>&1 | grep -q '200' || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 180s
+    restart: always
+  modular-cli-python:
+    image: ${DOCKER_REGISTRY}/syndicate-server-modular-cli:$MODULAR_CLI_VERSION
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "200m"
+    ports:
+      - ${PYTHON_MODULAR_CLI_PORT}:9095
+    networks:
+      - m3-network
+    env_file: backend.env
+    depends_on:
+      modular-admin:
+        condition: service_healthy
+    restart: always
+    stdin_open: true
+    tty: true
+volumes:
+  modular-admin-data:
+  m3admin-logs:

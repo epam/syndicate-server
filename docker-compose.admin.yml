@@ -1,0 +1,37 @@
+version: "3.4"
+
+services:
+  modular-admin:
+    build:
+      context: .
+      dockerfile: Dockerfile-modular-admin
+    logging:
+      driver: "journald"
+    ports:
+      - ${PYTHON_MODULAR_ADMIN_PORT}:8085
+    networks:
+      - m3-network
+    volumes:
+      - modular-admin-data:/root/.modular_api
+    env_file: backend.env
+    depends_on:
+      - rabbitmq
+      - vault
+      - minio
+    restart: always
+  modular-cli-python:
+    image: ${DOCKER_REGISTRY}/maestro/maestro_modular-cli-python
+    logging:
+      driver: "journald"
+    ports:
+      - ${PYTHON_MODULAR_CLI_PORT}:9095
+    networks:
+      - m3-network
+    env_file: backend.env
+    depends_on:
+      - modular-admin
+    restart: always
+    stdin_open: true
+    tty: true
+volumes:
+  modular-admin-data:

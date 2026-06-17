@@ -1,0 +1,29 @@
+FROM ubuntu:22.04
+
+# Needed to fix 'Fontconfig warning: ignoring C.UTF-8: not a valid language tag'
+ENV LANG en_GB.UTF-8
+
+RUN apt update
+
+
+# Azure Cli installation
+RUN apt install python3-pip gcc bash musl-dev python3-dev libffi-dev openssl libssl-dev cargo make curl wget -y unzip && \
+wget -O - https://apt.corretto.aws/corretto.key | gpg --dearmor -o /usr/share/keyrings/corretto-keyring.gpg && \
+echo "deb [signed-by=/usr/share/keyrings/corretto-keyring.gpg] https://apt.corretto.aws stable main" | tee /etc/apt/sources.list.d/corretto.list && \
+apt-get update; apt-get install -y java-21-amazon-corretto-jdk
+
+# Install OpenTofu
+ENV TOFU_VERSION=1.10.0
+RUN wget https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.zip && \
+    unzip tofu_${TOFU_VERSION}_linux_amd64.zip && \
+    mv tofu /bin/ && \
+    rm tofu_${TOFU_VERSION}_linux_amd64.zip
+
+# Symlink for 'terraform'
+RUN ln -s /bin/tofu /bin/terraform
+
+COPY artifacts /artifacts
+COPY terraform-artifacts /terraform-artifacts
+RUN chmod -R +x /terraform-artifacts
+
+ENV PATH="/terraform-artifacts:$PATH"

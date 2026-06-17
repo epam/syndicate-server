@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "spring-ai-app"
+    metrics_path: "/maestro/api/actuator/prometheus"
+    static_configs:
+      - targets: ["syndicate-opensource:8080"]

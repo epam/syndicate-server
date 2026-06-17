@@ -1,0 +1,64 @@
+{
+  "type": "message",
+  "attachments": [
+    {
+      "contentType": "application/vnd.microsoft.card.adaptive",
+      "contentUrl": null,
+      "content": {
+        "type": "AdaptiveCard",
+        "body": [
+          {
+            "type": "TextBlock",
+            "size": "Medium",
+            "weight": "Bolder",
+            "text": "Dear <at>${username}</at>, here is the information that may help with your request",
+            "wrap": true
+          },
+          {
+            "type": "TextBlock",
+            "text": "${description}",
+            "wrap": true,
+            "size": "Medium",
+            "style": "default",
+            "fontType": "Default",
+            "isSubtle": true
+          },
+          {
+            "type": "TextBlock",
+            "text": "If this information is not helpful enough you still can wait or request support via Support Portal",
+            "wrap": true,
+            "size": "Medium",
+            "style": "default",
+            "fontType": "Default",
+            "isSubtle": true
+          },
+          {
+            "type": "ActionSet",
+            "actions": [
+              {
+                "type": "Action.OpenUrl",
+                "title": "EPAM Support Portal",
+                "url": "https://support.epam.com/ess",
+                "style": "positive"
+              }
+            ]
+          }
+        ],
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "version": "1.6",
+        "msteams": {
+          "entities": [
+            {
+              "type": "mention",
+              "text": "<at>${username}</at>",
+              "mentioned": {
+                "id": "${userId}",
+                "name": "${username}"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+FROM 323549576358.dkr.ecr.eu-central-1.amazonaws.com/syndicate-server-modular-api:latest
+LABEL stage=build
+RUN apt install curl wget -y
+
+COPY admin-modular_init.py /source/admin-modular_init.py
+
+CMD pip install urllib3==1.26.16 && \
+    python /source/admin-modular_init.py && \
+    cd /source/m3-modular-admin/modular_api && \
+    modular install -path /source/m3admin/src && \
+    modular install -path /source/m3admin/lowlevel && \
+    modular install -path /source/m3admin/permissions && \
+    modular install -path /source/m3admin/education && \
+    modular install -path /source/syndicate-task-manager/cli && \
+    modular run --host 0.0.0.0 --port 8085 --gunicorn --workers 2 --worker_timeout 62 --swagger --swagger_prefix /swagger
+
+#TODO Simplify building modular image
