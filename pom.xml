@@ -62,7 +62,7 @@
         <logstash-gelf.version>1.15.1</logstash-gelf.version>
         <commons-text.version>1.12.0</commons-text.version>
         <spring-ai-bom.version>1.0.0-M5</spring-ai-bom.version>
-        <jsoup.version>1.17.2</jsoup.version>
+        <jsoup.version>1.23.1</jsoup.version>
         <bot-integration-spring.version>4.14.3</bot-integration-spring.version>
         <azure-ai-openai-assistants.version>1.0.0-beta.3</azure-ai-openai-assistants.version>
         <json.version>20250107</json.version>
